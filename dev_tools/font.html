@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<!-- MojiMas — Copyright (c) 2026 Otsutamichi — MIT License -->
+<html lang="ja"><head><meta charset="utf-8"><title>くずし字ガチャ（置きかえ定義 認知での分類7）</title>
+<style>
+body{margin:12px;font:13px sans-serif;background:#f4efe6;color:#222}
+button{font-size:16px;padding:4px 16px;cursor:pointer}
+.note{font-size:12px;color:#555;margin-left:8px}
+#tg label{display:block;font-size:12px}
+#g{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.c{width:154px;background:#fff;border:1px solid #ccc;padding:5px}
+.c.ex{background:#f7f4ee;border-style:dashed;color:#777}
+.c svg{display:block;border:1px solid #eee;background:#fff}
+.c div{font-size:11px;line-height:1.4;color:#555;margin-top:3px}
+.c b{font-size:15px;color:#222}
+</style></head><body>
+<button id="b">ガチャ</button>
+<span class="note">伝が書き出すガチャ用 json の画を、置きかえの定義（認知での分類7）で組みかえる。置きかえ候補がない画は元の画を赤で描く。</span>
+<div style="margin-top:8px"><label>伝が書き出すガチャ用 json を読む（いくつでも）：<input type="file" id="files" accept=".json,.js,application/json" multiple></label></div>
+<div id="sets" class="note" style="margin:4px 0 0 0;white-space:pre-wrap"></div>
+<details style="margin-top:6px" open><summary>配置のルール（つづけ字ガチャ開発用と同じ）</summary>
+座標乱数の強さ <input type="range" id="str" min="0" max="2" step="0.05" value="1"> <span id="sv">1.00</span>
+　乱数の種 <input id="seed" type="number" style="width:110px"> <button id="redo" style="font-size:12px">同じ種で出し直し</button>
+<div id="tg"></div></details>
+<div id="leg" style="font-size:13px;margin-top:4px"></div>
+<div id="g"></div>
+<script>
+// 定義（ninchi_class7）の画：{名前：{ch, covers, reuse}}
+const G = {"う1":{"ch":"う","covers":[1],"reuse":["え1","ら1","ふ1","な3","む3","お3","ふ4"]},"え1":{"ch":"え","covers":[1],"reuse":["う1","ら1","ふ1","な3","む3","お3","ふ4"]},"ら1":{"ch":"ら","covers":[1],"reuse":["う1","え1","ふ1","な3","む3","お3","ふ4"]},"ふ1":{"ch":"ふ","covers":[1],"reuse":["う1","え1","ら1","な3","む3","お3"]},"な3":{"ch":"な","covers":[3],"reuse":["う1","え1","ら1","ふ1","む3","お3","ふ4"]},"む3":{"ch":"む","covers":[3],"reuse":["う1","え1","ら1","ふ1","な3","お3","ふ4"]},"お3":{"ch":"お","covers":[3],"reuse":["う1","え1","ら1","ふ1","な3","む3","ふ4"]},"ふ4":{"ch":"ふ","covers":[4],"reuse":["う1","え1","ら1","な3","む3","お3"]},"と1":{"ch":"と","covers":[1],"reuse":["や2","か3","い2"]},"や2":{"ch":"や","covers":[2],"reuse":["と1","か3","い2"]},"か3":{"ch":"か","covers":[3],"reuse":["と1","や2","い2"]},"い2":{"ch":"い","covers":[2],"reuse":["と1","や2","か3"]},"ふ3":{"ch":"ふ","covers":[3],"reuse":[]},"あ1":{"ch":"あ","covers":[1],"reuse":["お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"お1":{"ch":"お","covers":[1],"reuse":["あ1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"き1":{"ch":"き","covers":[1],"reuse":["あ1","お1","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"き2":{"ch":"き","covers":[2],"reuse":["あ1","お1","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"け2":{"ch":"け","covers":[2],"reuse":["あ1","お1","き1","き2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"さ1":{"ch":"さ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"す1":{"ch":"す","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"せ1":{"ch":"せ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"た1":{"ch":"た","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ち1":{"ch":"ち","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"な1":{"ch":"な","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"は2":{"ch":"は","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ほ2":{"ch":"ほ","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ま1","ま2","む1","も2","も3","よ1","を1"]},"ほ3":{"ch":"ほ","covers":[3],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ま1","ま2","む1","も2","も3","よ1","を1"]},"ま1":{"ch":"ま","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","む1","も2","も3","よ1","を1"]},"ま2":{"ch":"ま","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","む1","も2","も3","よ1","を1"]},"む1":{"ch":"む","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","も2","も3","よ1","を1"]},"も2":{"ch":"も","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","よ1","を1"]},"も3":{"ch":"も","covers":[3],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","よ1","を1"]},"よ1":{"ch":"よ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","を1"]},"を1":{"ch":"を","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1"]},"こ1":{"ch":"こ","covers":[1],"reuse":["た3","に2"]},"た3":{"ch":"た","covers":[3],"reuse":["こ1","に2"]},"に2":{"ch":"に","covers":[2],"reuse":["こ1","た3"]},"へ1":{"ch":"へ","covers":[1],"reuse":[]},"あ2":{"ch":"あ","covers":[2],"reuse":["ね1","れ1","わ1"]},"ね1":{"ch":"ね","covers":[1],"reuse":["あ2","れ1","わ1"]},"れ1":{"ch":"れ","covers":[1],"reuse":["あ2","ね1","わ1"]},"わ1":{"ch":"わ","covers":[1],"reuse":["あ2","ね1","れ1"]},"い1":{"ch":"い","covers":[1],"reuse":["け1","に1","は1","ほ1","り1"]},"け1":{"ch":"け","covers":[1],"reuse":["い1","に1","は1","ほ1","り1"]},"に1":{"ch":"に","covers":[1],"reuse":["い1","け1","は1","ほ1","り1"]},"は1":{"ch":"は","covers":[1],"reuse":["い1","け1","に1","ほ1","り1"]},"ほ1":{"ch":"ほ","covers":[1],"reuse":["い1","け1","に1","は1","り1"]},"り1":{"ch":"り","covers":[1],"reuse":["い1","け1","に1","は1","ほ1"]},"け3":{"ch":"け","covers":[3],"reuse":["せ2","ゆ2","り2"]},"せ2":{"ch":"せ","covers":[2],"reuse":["け3","ゆ2","り2"]},"ゆ2":{"ch":"ゆ","covers":[2],"reuse":["け3","せ2","り2"]},"り2":{"ch":"り","covers":[2],"reuse":["け3","せ2","ゆ2"]},"く1":{"ch":"く","covers":[1],"reuse":[]},"よ2":{"ch":"よ","covers":[2],"reuse":["は3","ほ4","ま3","な4"]},"は3":{"ch":"は","covers":[3],"reuse":["よ2","ほ4","ま3","な4"]},"ほ4":{"ch":"ほ","covers":[4],"reuse":["よ2","は3","ま3","な4"]},"ま3":{"ch":"ま","covers":[3],"reuse":["よ2","は3","ほ4","な4"]},"な4":{"ch":"な","covers":[4],"reuse":["よ2","は3","ほ4","ま3"]},"す2":{"ch":"す","covers":[2],"reuse":[]},"し1":{"ch":"し","covers":[1],"reuse":["も1"]},"も1":{"ch":"も","covers":[1],"reuse":["し1"]},"を2":{"ch":"を","covers":[2],"reuse":[]},"き3":{"ch":"き","covers":[3],"reuse":["さ2","ぬ1","め1","や3"]},"さ2":{"ch":"さ","covers":[2],"reuse":["き3","ぬ1","め1","や3"]},"ぬ1":{"ch":"ぬ","covers":[1],"reuse":["き3","さ2","め1","や3"]},"め1":{"ch":"め","covers":[1],"reuse":["き3","さ2","ぬ1","や3"]},"や3":{"ch":"や","covers":[3],"reuse":["き3","さ2","ぬ1","め1"]},"か2":{"ch":"か","covers":[2],"reuse":["た2","な2","み2"]},"た2":{"ch":"た","covers":[2],"reuse":["か2","な2","み2"]},"な2":{"ch":"な","covers":[2],"reuse":["か2","た2","み2"]},"み2":{"ch":"み","covers":[2],"reuse":["か2","た2","な2"]},"き4":{"ch":"き","covers":[4],"reuse":["こ2","さ3","た4","に3"]},"こ2":{"ch":"こ","covers":[2],"reuse":["き4","さ3","た4","に3"]},"さ3":{"ch":"さ","covers":[3],"reuse":["き4","こ2","た4","に3"]},"た4":{"ch":"た","covers":[4],"reuse":["き4","こ2","さ3","に3"]},"に3":{"ch":"に","covers":[3],"reuse":["き4","こ2","さ3","た4"]},"と2":{"ch":"と","covers":[2],"reuse":["を3"]},"を3":{"ch":"を","covers":[3],"reuse":["と2"]},"せ3":{"ch":"せ","covers":[3],"reuse":[]},"む2":{"ch":"む","covers":[2],"reuse":[]},"あ3":{"ch":"あ","covers":[3],"reuse":["の1","め2"]},"の1":{"ch":"の","covers":[1],"reuse":["あ3","め2"]},"め2":{"ch":"め","covers":[2],"reuse":["あ3","の1"]},"ぬ2":{"ch":"ぬ","covers":[2],"reuse":[]},"お2":{"ch":"お","covers":[2],"reuse":[]},"う2":{"ch":"う","covers":[2],"reuse":["つ1","や1"]},"つ1":{"ch":"つ","covers":[1],"reuse":["う2","や1"]},"や1":{"ch":"や","covers":[1],"reuse":["う2","つ1"]},"か1":{"ch":"か","covers":[1],"reuse":[]},"ち2":{"ch":"ち","covers":[2],"reuse":["ら2"]},"ら2":{"ch":"ら","covers":[2],"reuse":["ち2"]},"ひ1":{"ch":"ひ","covers":[1],"reuse":[]},"ゆ1":{"ch":"ゆ","covers":[1],"reuse":[]},"ふ2":{"ch":"ふ","covers":[2],"reuse":[]},"ね2":{"ch":"ね","covers":[2],"reuse":[]},"る1":{"ch":"る","covers":[1],"reuse":[]},"み1":{"ch":"み","covers":[1],"reuse":[]},"ゐ1":{"ch":"ゐ","covers":[1],"reuse":[]},"そ1":{"ch":"そ","covers":[1],"reuse":[]},"え2":{"ch":"え","covers":[2],"reuse":[]},"ん1":{"ch":"ん","covers":[1],"reuse":[]},"ゑ1":{"ch":"ゑ","covers":[1],"reuse":[]},"わ2":{"ch":"わ","covers":[2],"reuse":[]},"ろ1":{"ch":"ろ","covers":[1],"reuse":[]},"れ2":{"ch":"れ","covers":[2],"reuse":[]},"て1":{"ch":"て","covers":[1],"reuse":[]},"あ12":{"ch":"あ","covers":[1,2],"reuse":[]},"あ23":{"ch":"あ","covers":[2,3],"reuse":[]},"き12":{"ch":"き","covers":[1,2],"reuse":["ほ23","ま12","も23"]},"き34":{"ch":"き","covers":[3,4],"reuse":["さ23"]},"さ23":{"ch":"さ","covers":[2,3],"reuse":["き34"]},"た12":{"ch":"た","covers":[1,2],"reuse":["な12"]},"ち12":{"ch":"ち","covers":[1,2],"reuse":[]},"な12":{"ch":"な","covers":[1,2],"reuse":["た12"]},"ぬ12":{"ch":"ぬ","covers":[1,2],"reuse":[]},"め12":{"ch":"め","covers":[1,2],"reuse":[]},"け23":{"ch":"け","covers":[2,3],"reuse":[]},"は23":{"ch":"は","covers":[2,3],"reuse":["ほ24","ま13","よ12"]},"ほ23":{"ch":"ほ","covers":[2,3],"reuse":["き12","ま12","も23"]},"ほ24":{"ch":"ほ","covers":[2,4],"reuse":["は23","ま13","よ12"]},"ま12":{"ch":"ま","covers":[1,2],"reuse":["き12","ほ23","も23"]},"ま13":{"ch":"ま","covers":[1,3],"reuse":["は23","ほ24","よ12"]},"も23":{"ch":"も","covers":[2,3],"reuse":["き12","ほ23","ま12"]},"を12":{"ch":"を","covers":[1,2],"reuse":[]},"よ12":{"ch":"よ","covers":[1,2],"reuse":["は23","ほ24","ま13"]},"が3":{"ch":"が","covers":[3],"reuse":["と1","や2","い2"]},"が2":{"ch":"が","covers":[2],"reuse":["た2","な2","み2"]},"が1":{"ch":"が","covers":[1],"reuse":[]},"ぎ1":{"ch":"ぎ","covers":[1],"reuse":["あ1","お1","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぎ2":{"ch":"ぎ","covers":[2],"reuse":["あ1","お1","け2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぎ3":{"ch":"ぎ","covers":[3],"reuse":["さ2","ぬ1","め1","や3"]},"ぎ4":{"ch":"ぎ","covers":[4],"reuse":["こ2","さ3","た4","に3"]},"ぎ12":{"ch":"ぎ","covers":[1,2],"reuse":["ほ23","ま12","も23"]},"ぎ34":{"ch":"ぎ","covers":[3,4],"reuse":["さ23"]},"ぐ1":{"ch":"ぐ","covers":[1],"reuse":[]},"げ2":{"ch":"げ","covers":[2],"reuse":["あ1","お1","き1","き2","さ1","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"げ1":{"ch":"げ","covers":[1],"reuse":["い1","に1","は1","ほ1","り1"]},"げ3":{"ch":"げ","covers":[3],"reuse":["せ2","ゆ2","り2"]},"げ23":{"ch":"げ","covers":[2,3],"reuse":[]},"ご1":{"ch":"ご","covers":[1],"reuse":["た3","に2"]},"ご2":{"ch":"ご","covers":[2],"reuse":["き4","さ3","た4","に3"]},"ざ1":{"ch":"ざ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","す1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ざ2":{"ch":"ざ","covers":[2],"reuse":["き3","ぬ1","め1","や3"]},"ざ3":{"ch":"ざ","covers":[3],"reuse":["き4","こ2","た4","に3"]},"ざ23":{"ch":"ざ","covers":[2,3],"reuse":["き34"]},"じ1":{"ch":"じ","covers":[1],"reuse":["も1"]},"ず1":{"ch":"ず","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","せ1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ず2":{"ch":"ず","covers":[2],"reuse":[]},"ぜ1":{"ch":"ぜ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","た1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぜ2":{"ch":"ぜ","covers":[2],"reuse":["け3","ゆ2","り2"]},"ぜ3":{"ch":"ぜ","covers":[3],"reuse":[]},"ぞ1":{"ch":"ぞ","covers":[1],"reuse":[]},"だ1":{"ch":"だ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","ち1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"だ3":{"ch":"だ","covers":[3],"reuse":["こ1","に2"]},"だ2":{"ch":"だ","covers":[2],"reuse":["か2","な2","み2"]},"だ4":{"ch":"だ","covers":[4],"reuse":["き4","こ2","さ3","に3"]},"だ12":{"ch":"だ","covers":[1,2],"reuse":["な12"]},"ぢ1":{"ch":"ぢ","covers":[1],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","な1","は2","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぢ2":{"ch":"ぢ","covers":[2],"reuse":["ら2"]},"ぢ12":{"ch":"ぢ","covers":[1,2],"reuse":[]},"づ1":{"ch":"づ","covers":[1],"reuse":["う2","や1"]},"で1":{"ch":"で","covers":[1],"reuse":[]},"ど1":{"ch":"ど","covers":[1],"reuse":["や2","か3","い2"]},"ど2":{"ch":"ど","covers":[2],"reuse":["を3"]},"ば2":{"ch":"ば","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ば1":{"ch":"ば","covers":[1],"reuse":["い1","け1","に1","ほ1","り1"]},"ば3":{"ch":"ば","covers":[3],"reuse":["よ2","ほ4","ま3","な4"]},"ば23":{"ch":"ば","covers":[2,3],"reuse":["ほ24","ま13","よ12"]},"び1":{"ch":"び","covers":[1],"reuse":[]},"ぶ1":{"ch":"ぶ","covers":[1],"reuse":["う1","え1","ら1","な3","む3","お3"]},"ぶ4":{"ch":"ぶ","covers":[4],"reuse":["う1","え1","ら1","な3","む3","お3"]},"ぶ3":{"ch":"ぶ","covers":[3],"reuse":[]},"ぶ2":{"ch":"ぶ","covers":[2],"reuse":[]},"べ1":{"ch":"べ","covers":[1],"reuse":[]},"ぼ2":{"ch":"ぼ","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぼ3":{"ch":"ぼ","covers":[3],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぼ1":{"ch":"ぼ","covers":[1],"reuse":["い1","け1","に1","は1","り1"]},"ぼ4":{"ch":"ぼ","covers":[4],"reuse":["よ2","は3","ま3","な4"]},"ぼ23":{"ch":"ぼ","covers":[2,3],"reuse":["き12","ま12","も23"]},"ぼ24":{"ch":"ぼ","covers":[2,4],"reuse":["は23","ま13","よ12"]},"ぱ2":{"ch":"ぱ","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","ほ2","ほ3","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぱ1":{"ch":"ぱ","covers":[1],"reuse":["い1","け1","に1","ほ1","り1"]},"ぱ3":{"ch":"ぱ","covers":[3],"reuse":["よ2","ほ4","ま3","な4"]},"ぱ23":{"ch":"ぱ","covers":[2,3],"reuse":["ほ24","ま13","よ12"]},"ぴ1":{"ch":"ぴ","covers":[1],"reuse":[]},"ぷ1":{"ch":"ぷ","covers":[1],"reuse":["う1","え1","ら1","な3","む3","お3"]},"ぷ4":{"ch":"ぷ","covers":[4],"reuse":["う1","え1","ら1","な3","む3","お3"]},"ぷ3":{"ch":"ぷ","covers":[3],"reuse":[]},"ぷ2":{"ch":"ぷ","covers":[2],"reuse":[]},"ぺ1":{"ch":"ぺ","covers":[1],"reuse":[]},"ぽ2":{"ch":"ぽ","covers":[2],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぽ3":{"ch":"ぽ","covers":[3],"reuse":["あ1","お1","き1","き2","け2","さ1","す1","せ1","た1","ち1","な1","は2","ま1","ま2","む1","も2","も3","よ1","を1"]},"ぽ1":{"ch":"ぽ","covers":[1],"reuse":["い1","け1","に1","は1","り1"]},"ぽ4":{"ch":"ぽ","covers":[4],"reuse":["よ2","は3","ま3","な4"]},"ぽ23":{"ch":"ぽ","covers":[2,3],"reuse":["き12","ま12","も23"]},"ぽ24":{"ch":"ぽ","covers":[2,4],"reuse":["は23","ま13","よ12"]}};
+const BASE = {"う":2,"え":2,"ら":2,"ふ":4,"な":4,"む":3,"お":3,"と":2,"や":3,"か":3,"い":2,"あ":3,"き":4,"け":3,"さ":3,"す":2,"せ":3,"た":4,"ち":2,"は":3,"ほ":4,"ま":3,"も":3,"よ":2,"を":3,"こ":2,"に":3,"へ":1,"ね":2,"れ":2,"わ":2,"り":2,"ゆ":2,"く":1,"し":1,"ぬ":2,"め":2,"み":2,"の":1,"つ":1,"ひ":1,"る":1,"ゐ":1,"そ":1,"ん":1,"ゑ":1,"ろ":1,"て":1,"が":5,"ぎ":6,"ぐ":3,"げ":5,"ご":4,"ざ":5,"じ":3,"ず":4,"ぜ":5,"ぞ":3,"だ":6,"ぢ":4,"づ":3,"で":3,"ど":4,"ば":5,"び":3,"ぶ":6,"べ":3,"ぼ":6,"ぱ":4,"ぴ":2,"ぷ":5,"ぺ":2,"ぽ":5};
+const ORDER = ["あ","い","う","え","お","か","き","く","け","こ","さ","し","す","せ","そ","た","ち","つ","て","と","な","に","ぬ","ね","の","は","ひ","ふ","へ","ほ","ま","み","む","め","も","や","ゆ","よ","ら","り","る","れ","ろ","わ","ゐ","ゑ","を","ん"];
+const GI = {}; for (const n in G) (GI[G[n].ch] = GI[G[n].ch] || []).push(n);
+
+// 出どころ：読んだセット [{名前, 字：{字：画の並び}}]
+const SETS = [];
+const srcs = () => SETS;
+const COL = ['#111', '#1f5fbf', '#b8321f', '#2b8a3e', '#8a3ab9', '#b07a00'];
+const CHCOL = ['#d9480f', '#0b7285', '#c2255c', '#5f3dc4', '#2f9e44', '#e67700', '#1864ab', '#862e9c', '#a61e4d', '#087f5b'];
+// ルール（つづけ字ガチャ開発用 gacha_nazori.html と同じキー・初め・説明。§4.17）
+const RULE = [
+ ['pickStart', true, '開始画像（1画目の字）を出どころから引く（オフ：最初の出どころ）'],
+ ['base', true, '画数は基準画数（KanjiVG）の字だけ使う（オフ：開始画像と同じ画数の出どころを使う）'],
+ ['ref', true, '2画目以降を、開始画像のその画の枠の中心に置く（空画は空画の点。オフ：元の出どころの位置のまま）'],
+ ['size', false, '2画目以降の大きさを、開始画像のその画の枠の長い辺に合わせる（コーダーが決めた）'],
+ ['angle', true, '座標乱数：角度（±7°×強さ）'],
+ ['shift', true, '座標乱数：位置（±2.5%×強さ）'],
+ ['first', true, '1画目にも座標乱数をかける'],
+ ['color', false, '画を出どころごとに色分けする'],
+ ['mark', false, '空画の印を出す'],
+ ['other', true, '文字違いの画も引く：置きかえの定義（認知での分類7 ninchi_class7.json）で、別の字の画を候補に入れる（2画目以降。開始画像のその画の枠に置く）'],
+ ['chcolor', true, '文字違いの画を、元の字ごとの色で塗る（出どころの色分けより優先）'],
+ ['tnMoved', true, '伝で動かしたつなぎ点を使う（オフ：いつも線端＝置いた最初の画の書きはじめ・最後の画の書き終わり）（コーダーが決めた）'],
+ ['tnOut', true, '抜け：最終画が元の字の最終画なら元の字の抜け点、そうでなければ1画目の字の抜け点（オーナーの決まり。オフ：いつも開始画像の抜けを元の座標のまま）'],
+ ['tnOffSrc', true, '抜けつながないの印は、抜け点を使った字のもの（オフ：開始画像の字の印）（コーダーが決めた）'],
+ ['tnFollow', true, '動かしたつなぎ点を、その画と同じ動かし方（枠の中心に置く・座標乱数）で動かす。入りは1画目の組、抜けは最後の画の組（コーダーが決めた）'],
+ ['tnMark', true, 'つなぎ点の印を出す（入り＝緑・抜け＝赤。つながないは点線）']];
+const on = {};
+RULE.forEach(([k, v, l]) => { on[k] = v; const e = document.createElement('label'); e.innerHTML = '<input type=checkbox ' + (v ? 'checked' : '') + ' data-k=' + k + '> ' + l; tg.appendChild(e); });
+tg.onchange = e => { on[e.target.dataset.k] = e.target.checked; run(); };
+// 乱数（開発用と同じ）
+function hash(...a) { let h = 2166136261; for (const v of a) { h ^= (v | 0); h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; }
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const U = (r, a, b) => a + (b - a) * r();
+// 画の組：空画は続く画までひと組（§4.16）。最後に続く画の無い空画は、空画だけの組（後半を省いた形）
+function units(A) { const u = []; for (let i = 0; i < A.length;) { const a = i; while (i < A.length && A[i].空) i++; u.push({ a, b: Math.min(i, A.length - 1), g: i < A.length ? A[i] : null }); i = Math.min(i, A.length - 1) + 1; } return u; }
+const drawn = g => g.外形 && g.外形.length ? [].concat(...g.外形) : g.点;
+function box(ps) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; ps.forEach(p => { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }); return { c: [(a + c) / 2, (b + d) / 2], L: Math.max(c - a, d - b) }; }
+function refBox(A, a, b) { const S = A.slice(a, b + 1), R = S.filter(g => !g.空); return R.length ? box([].concat(...R.map(drawn))) : { c: box(S.map(g => g.点[0])).c, L: 0 }; }
+const tf = (p, m) => { const x = p[0] - m.c[0], y = p[1] - m.c[1]; return [m.t[0] + (x * m.cos - y * m.sin) * m.s, m.t[1] + (x * m.sin + y * m.cos) * m.s, p[2]]; };
+// 文字違いの候補（開発用と同じ）：組 u を、定義でその範囲をちょうど覆う画（無ければ組の最後の画だけを覆う画）の reuse の画にする。
+// reuse の字が、その出どころで基準画数のとおりにあるときだけ使う。空画は描かないので除き、全部空画なら候補にしない
+function otherCands(SR, ch, u) {
+  const N = GI[ch] || [], eq = (c, a, b) => c.length === b - a + 1 && c.every((v, k) => v === a + 1 + k);
+  const n = N.find(n => eq(G[n].covers, u.a, u.b)) || N.find(n => eq(G[n].covers, u.b, u.b)); if (!n) return [];
+  const out = [];
+  for (const rn of G[n].reuse) { const g = G[rn]; if (!g || g.ch === ch) continue;
+    SR.forEach((st, i) => { const A = st.字[g.ch]; if (!A || A.length !== BASE[g.ch]) return; const gs = g.covers.map(k => A[k - 1]).filter(x => x && !x.空);
+      if (gs.length) out.push({ x: { i, A }, u, alt: { ch: g.ch, name: rn, gs } }); }); }
+  return out; }
+let S = 1;
+// 1字を引く（開発用の gen と同じ。置きかえ候補の無い組は赤）
+function gen(ch, idx) {
+  const SR = srcs(), cand0 = SR.map((s, i) => ({ i, A: s.字[ch] })).filter(x => x.A && x.A.length);
+  if (!cand0.length) return null;
+  const r = rng(hash(S, idx, 0, 1)), k = +str.value;
+  let cand = on.base && BASE[ch] ? cand0.filter(x => x.A.length === BASE[ch]) : cand0;
+  if (!cand.length) return null;
+  const A = on.pickStart ? cand[Math.floor(r() * cand.length)] : cand[0];
+  cand = cand.filter(x => x.A.length === A.A.length);
+  const UN = new Map(cand.map(x => [x, units(x.A)]));
+  const pick = []; let u = UN.get(A)[0]; pick.push({ x: A, u });
+  for (let i = u.b + 1; i < A.A.length;) {
+    const c = cand.map(x => ({ x, u: UN.get(x).find(v => v.a === i) })).filter(o => o.u);
+    let o = c[Math.floor(r() * c.length)];
+    if (on.other) { const al = otherCands(SR, ch, o.u), q = Math.floor(r() * (al.length + 1)); if (q) o = al[q - 1]; }
+    pick.push(o); i = o.u.b + 1; }
+  const out = [], lab = [], ms = [];
+  const put = (gs, own, t, s, j, x, alt, red) => {
+    let th = 0, dx = 0, dy = 0;
+    if (j || on.first) { if (on.angle) th = U(r, -7, 7) * k * Math.PI / 180; if (on.shift) { dx = U(r, -2.5, 2.5) * k; dy = U(r, -2.5, 2.5) * k; } }
+    const m = { c: own.c, t: [t[0] + dx, t[1] + dy], s, cos: Math.cos(th), sin: Math.sin(th) };
+    ms.push(m);
+    gs.forEach(g => out.push({ set: x.i, 字: alt, red, 外形: (g.外形 || []).map(P => P.map(p => tf(p, m))), 点: g.点.map(p => tf(p, m)) }));
+    return m; };
+  pick.forEach(({ x, u, alt }, j) => {
+    const nm = ch + (u.a === u.b ? u.b + 1 : (u.a + 1) + '〜' + (u.b + 1)), sn = n => n === A.i ? '' : '（' + esc(SR[n].名前) + '）';
+    if (alt) { const own = box([].concat(...alt.gs.map(drawn))); let t = own.c, s = 1;
+      if (on.ref) { const R = refBox(A.A, u.a, u.b); t = R.c; if (on.size && R.L && own.L) s = R.L / own.L; }
+      put(alt.gs, own, t, s, j, x, alt.ch, false); lab.push(nm + '→' + alt.name + sn(x.i)); return; }
+    const g = u.g; if (!g) { if (on.mark) x.A.slice(u.a, u.b + 1).forEach(e => out.push({ 空: e.点[0] })); lab.push(nm + '空'); return; }
+    const own = box(drawn(g)); let t = own.c, s = 1;
+    if (j && x !== A && on.ref) { const R = refBox(A.A, u.a, u.b); t = R.c; if (on.size && R.L && own.L) s = R.L / own.L; }
+    const red = !otherCands(SR, ch, u).length;
+    const m = put([g], own, t, s, j, x, null, red);
+    if (on.mark) x.A.slice(u.a, u.b).forEach(e => out.push({ 空: tf(e.点[0], m) }));
+    lab.push(red ? '<span style="color:#d00">' + nm + sn(x.i) + '</span>' : nm + sn(x.i)); });
+  out.base = SR[A.i]; out.lab = lab;
+  // つなぎ点（開発用と同じ。§4.3）：既定は線端（置いた最初の画の書きはじめ・最後の画の書き終わり。点が1つの画は数えない）。
+  // 動かしたつなぎ点：入りは開始画像の字のもの。抜けはオーナーの決まり（tnOut）。入りつながないは開始画像の字の印
+  const L = out.filter(e => e.点 && e.点.length > 1), TA = (SR[A.i].T || {})[ch] || {}, id = { c: [0, 0], t: [0, 0], s: 1, cos: 1, sin: 0 };
+  if (L.length) {
+    const fm = ms[0] || id, lm = ms.at(-1) || id, mv = (p, m) => on.tnFollow ? tf(p, m).slice(0, 2) : p.slice(0, 2);
+    const 入り = on.tnMoved && TA.つなぎ && TA.つなぎ.入り ? mv(TA.つなぎ.入り, fm) : L[0].点[0].slice(0, 2);
+    const lp = pick.at(-1), last = lp.alt ? G[lp.alt.name].covers.includes(BASE[lp.alt.ch]) : !!lp.u.g;
+    let 抜け, TO = TA;
+    if (on.tnOut && last) { TO = (SR[lp.x.i].T || {})[lp.alt ? lp.alt.ch : ch] || {}; 抜け = on.tnMoved && TO.つなぎ && TO.つなぎ.抜け ? mv(TO.つなぎ.抜け, lm) : L.at(-1).点.at(-1).slice(0, 2); }
+    else if (on.tnOut) { const AL = A.A.filter(g => !g.空 && g.点.length > 1); 抜け = on.tnMoved && TA.つなぎ && TA.つなぎ.抜け ? TA.つなぎ.抜け.slice(0, 2) : AL.length ? AL.at(-1).点.at(-1).slice(0, 2) : L.at(-1).点.at(-1).slice(0, 2); }
+    else 抜け = on.tnMoved && TA.つなぎ && TA.つなぎ.抜け ? TA.つなぎ.抜け.slice(0, 2) : L.at(-1).点.at(-1).slice(0, 2);
+    out.tn = { 入り, 抜け, off: { 入り: !!TA.入りつながない, 抜け: !!(on.tnOffSrc ? TO : TA).抜けつながない } }; }
+  return out;
+}
+
+// 外形は伝と同じ曲線（点を通る Catmull-Rom。折点で折る）で nonzero で塗る。外形の無い画は骨を細い線で描く
+const f1 = v => v.toFixed(1);
+function curve(P, closed) {
+  const n = P.length; if (n < 2) return '';
+  const at = i => closed ? P[(i + n) % n] : P[Math.min(n - 1, Math.max(0, i))], kd = q => q[2] && q[2].折点;
+  let d = 'M' + f1(P[0][0]) + ',' + f1(P[0][1]);
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    const c1 = kd(p1) ? p1 : [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = kd(p2) ? p2 : [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += 'C' + f1(c1[0]) + ',' + f1(c1[1]) + ' ' + f1(c2[0]) + ',' + f1(c2[1]) + ' ' + f1(p2[0]) + ',' + f1(p2[1]);
+  }
+  return closed ? d + 'Z' : d;
+}
+function draw(res, cc) {
+  let paths = '';
+  for (const e of res) {
+    if (e.空) { paths += '<circle cx="' + f1(e.空[0]) + '" cy="' + f1(e.空[1]) + '" r="3" fill="none" stroke="#83c" stroke-dasharray="1.5 1"/>'; continue; }
+    const col = e.字 && on.chcolor ? (cc[e.字] = cc[e.字] || CHCOL[Object.keys(cc).length % CHCOL.length]) : e.red ? '#d00' : on.color ? COL[e.set % COL.length] : '#222';
+    if (e.外形.length) paths += '<path d="' + e.外形.map(P => curve(P, true)).join('') + '" fill="' + col + '" fill-rule="nonzero"/>';
+    else paths += '<path d="' + curve(e.点, false) + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round"/>';
+  }
+  if (res.tn && on.tnMark) [['入り', '#2b8a3e'], ['抜け', '#d22']].forEach(([k, c]) => { const p = res.tn[k]; paths += '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="2.5" fill="none" stroke="' + c + '" ' + (res.tn.off[k] ? 'stroke-dasharray="1 1"' : '') + '/>'; });
+  return '<svg viewBox="-5 -5 110 110" width="144" height="144">' + paths + '</svg>';
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// 全部元字で表示（2026-12-21 オーナー「フォント用　全部元字で表示するボタンを、読込みフォント表示の横においてください。」）：RAW は表示するセットの番号。-1 はガチャ
+let RAW = -1;
+function raw(ch) {
+  const A = SETS[RAW].字[ch]; if (!A || !A.length) return null;
+  const out = [];
+  A.forEach(g => { if (g.空) { if (on.mark) out.push({ 空: g.点[0] }); return; } out.push({ set: RAW, 外形: g.外形 || [], 点: g.点 }); });
+  out.base = SETS[RAW]; out.lab = ['元字（' + A.length + '）'];
+  const L = out.filter(e => e.点 && e.点.length > 1), T = (SETS[RAW].T || {})[ch] || {};
+  if (L.length) out.tn = { 入り: on.tnMoved && T.つなぎ && T.つなぎ.入り ? T.つなぎ.入り.slice(0, 2) : L[0].点[0].slice(0, 2), 抜け: on.tnMoved && T.つなぎ && T.つなぎ.抜け ? T.つなぎ.抜け.slice(0, 2) : L.at(-1).点.at(-1).slice(0, 2), off: { 入り: !!T.入りつながない, 抜け: !!T.抜けつながない } };
+  return out;
+}
+function run() {
+  const cc = {};
+  // 並べる字：清音の並び（ORDER）のあとに、読んだセットに入っている字（濁音など）を全部、読んだ順に足す（2026-12-25 オーナー「フォント用　入っているすべての文字を並べるようにできますか？」）
+  const CH = [...ORDER]; SETS.forEach(s => Object.keys(s.字).forEach(ch => { if (!CH.includes(ch)) CH.push(ch); }));
+  document.getElementById('g').innerHTML = CH.map((ch, idx) => {
+    const r = RAW >= 0 ? raw(ch) : gen(ch, idx);
+    if (!r) {
+      return '<div class="c ex"><svg viewBox="0 0 100 100" width="144" height="144"><text x="50" y="54" text-anchor="middle" font-size="12" fill="#999">除外</text></svg><div><b>' + ch + '</b> ' + (SETS.length ? '読んだセットに無い' : 'ガチャ用 json を読んでください') + '</div></div>';
+    }
+    return '<div class="c">' + draw(r, cc) + '<div><b>' + ch + '</b> 元：' + esc(r.base.名前) + '<br>' + r.lab.join('・') + '</div></div>';
+  }).join('');
+  leg.innerHTML = Object.keys(cc).length ? '文字違いの画（元の字）：' + Object.entries(cc).map(([k, v]) => '<span style="color:' + v + '">■' + k + '</span>').join(' ') : '';
+}
+// 読む：伝が書き出すガチャ用 json（形式「つづけ字伝ガチャ画」）を、いくつでも。読むたびに、今までのセットを置きかえる
+function addSets(list) {
+  SETS.length = 0; RAW = -1; const bad = [];
+  for (const [name, o] of list) {
+    if (o && Array.isArray(o.束)) { o.束.forEach(b => SETS.push(...b.セット)); continue; } // 同梱のガチャセット gacha_genji_nenga.js（束の形。2026-12-25 オーナー「よめない　開発ツール　フォントツール」）
+    if (!o || o.形式 !== 'つづけ字伝ガチャ画') { bad.push(name); continue; }
+    const m = {}, T = {}; o.字.forEach(c => { m[c.字] = c.画; T[c.字] = { つなぎ: c.つなぎ, 入りつながない: c.入りつながない, 抜けつながない: c.抜けつながない }; });
+    SETS.push({ 名前: name.replace('_ガチャ.json', '').replace('.json', ''), 字: m, T });
+  }
+  showSets(bad);
+  run();
+}
+let BAD = [];
+function showSets(bad) {
+  if (bad) BAD = bad;
+  const w = [];
+  if (on.base) SETS.forEach(s => Object.keys(s.字).forEach(ch => { if (BASE[ch] && s.字[ch].length !== BASE[ch]) w.push(s.名前 + ' の ' + ch + '（' + s.字[ch].length + '画／基準' + BASE[ch] + '画）'); }));
+  sets.innerHTML = SETS.map((s, i) => '■ ' + esc(s.名前) + '（' + Object.keys(s.字).length + '字） <button class="raw" data-i="' + i + '" style="font-size:12px;padding:1px 8px">全部元字で表示</button>').join('\n')
+    + esc((BAD.length ? '\nガチャ用 json ではないので読みませんでした：' + BAD.join('、') : '')
+    + (w.length ? '\n基準画数と違うので使っていない（「画数は基準画数」をオフにすると使う）：' + w.join('、') : ''));
+}
+sets.onclick = e => { const b = e.target.closest('button.raw'); if (b) { RAW = +b.dataset.i; run(); } };
+files.onchange = async () => { const l = []; for (const f of files.files) { let o = null; try { const t = (await f.text()).trim(); o = JSON.parse(t.startsWith('(self.GACHA_GENJI_NENGA ||= []).push(') ? t.slice(37, t.lastIndexOf(')')) : t); } catch (e) {} /* ガチャ状の js は (self.GACHA_GENJI_NENGA ||= []).push(…); の形（2026-12-25 オーナー「tj_jo 直下のガチャを読み込むと、ガチャようではないとでます」） */ l.push([f.name, o]); } addSets(l); };
+tg.addEventListener('change', () => showSets());
+function gacha() { RAW = -1; S = Math.floor(Math.random() * 1e9); seed.value = S; run(); }
+document.getElementById('b').onclick = gacha;
+redo.onclick = () => { RAW = -1; S = +seed.value || 1; run(); };
+seed.onchange = redo.onclick;
+str.oninput = () => { sv.textContent = (+str.value).toFixed(2); run(); };
+gacha();
+</script></body></html>
