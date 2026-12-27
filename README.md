@@ -1,6 +1,6 @@
 [English](#english)
 
-# つづけ字プリント ガチャ状 / Tsuzukeji Print Gacha Jo
+# つづけ字プリント ガチャ状 / Tsuzukeji Print Gacha Jo / Cursive Print Gacha Letter
 
 くずし字の平仮名を、画（ストローク）の組み合わせからその場で生成し、つづけ字で印刷するブラウザアプリです。
 引くたびに字形が変わります。宛名・本文・レイアウトなど、印刷紙面を作るのに必要な機能は一通り揃っています。
