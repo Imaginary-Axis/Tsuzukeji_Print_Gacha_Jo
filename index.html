@@ -30,6 +30,11 @@ body { margin: 0; display: flex; height: 100dvh; font-family: sans-serif; font-s
 .side { width: 300px; padding: 12px; background: #fff; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; }
 .side:not(.open) { display: none; }
 .side h1 { font-size: 17px; margin: 0 0 2px; }
+/* 題の右に［使い方］（app.iaxis.net のトップの説明ページへ。2026-12-28 オーナー） */
+.side .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.side .ttl h1 { margin: 0; }
+.side .ttl .btn { margin: 0; flex: none; padding: 0 8px; font-size: 14px; color: #06c; text-decoration: none; }
+.side .ttl h1 span { white-space: nowrap; }
 .side h2 { font-size: 15px; margin: 16px 0 4px; padding-top: 10px; border-top: 1px solid #ddd; }
 .side .ver { color: #888; font-size: 12px; }
 .side label { display: block; margin: 10px 0 3px; font-size: 14px; }
@@ -89,6 +94,7 @@ body { margin: 0; display: flex; height: 100dvh; font-family: sans-serif; font-s
 #foot { margin-top: auto; padding-top: 16px; border-top: 1px solid #ddd; font-size: 13px; color: #555; display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 6px; }
 #foot img { width: 140px; display: block; }
 #foot a { color: #06c; padding: 6px 0; }
+#foot #logoLink { padding: 0; } /* ロゴは会社のトップ（iaxis.net）へ。2026-12-28 オーナー */
 .caret { animation: blink 1s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }
 #edit { position: absolute; opacity: 0; pointer-events: none; resize: none; border: 0; padding: 0; font-size: 16px; }
 </style>
@@ -119,7 +125,7 @@ body { margin: 0; display: flex; height: 100dvh; font-family: sans-serif; font-s
   <canvas id="fx"></canvas>
 </div>
 <div id="right" class="side">
-  <h1>つづけ字プリント ガチャ状</h1>
+  <div class="ttl"><h1><span>つづけ字プリント</span> <span>ガチャ状</span></h1><a class="btn" id="howto" href="https://app.iaxis.net/" target="_blank" rel="noopener">使い方</a></div>
   <div class="ver" id="ver"></div>
   <div id="frames"></div>
   <div id="frameSet">
@@ -145,7 +151,7 @@ body { margin: 0; display: flex; height: 100dvh; font-family: sans-serif; font-s
   <label>表示サイズ</label>
   <div class="tr"><input type="range" id="zoomR" min="-2" max="3" step="0.01" value="0"><span id="zoomV">100%</span></div>
   <div id="foot">
-    <img id="logo" alt="ImaginaryAxis">
+    <a id="logoLink" href="https://iaxis.net/" target="_blank" rel="noopener"><img id="logo" alt="ImaginaryAxis"></a>
     <div>©Otsutamichi</div>
     <a href="terms.html" target="_blank" rel="noopener">利用規約・著作権</a>
   </div>
@@ -181,7 +187,7 @@ var opentype=(()=>{var vn=Object.defineProperty;var vo=Object.getOwnPropertyDesc
 </script>
 <script src="gacha_genji_nenga.js"></script>
 <script>
-const TJ_JO_VERSION = '0.1.0.42.1124';
+const TJ_JO_VERSION = '0.1.0.44.1148';
 const PX_MM = 96 / 25.4, PX_PT = 96 / 72;
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'V1.0';
@@ -505,7 +511,7 @@ function imgList() {
     + (addSel ? '<div class="imops"><div class="btns"><label for="imgFile" class="btn" title="画像のファイルを選ぶ">' + ICONS['folder-open'] + 'ファイル</label><button type="button" data-a="paste" class="btn" title="クリップボードの画像を貼る">' + ICONS['paste'] + 'ペースト</button></div></div>' : '');
 }
 function select(s) { sel = s && item(s) ? s : null; addSel = false; panel(); drawOv(); }
-function addFrame(r) { const f = { id: nextId++, ...r, font: 'gacha', lvl: 0, size: 40, color: '#000000', weight: 400, dir: 'v', gap: 10, track: 0, bg: '#ffffff', bgT: 100, text: '', seeds: [] }; frames.push(f); return f; }
+function addFrame(r) { const f = { id: nextId++, ...r, font: 'gacha', lvl: 1, size: 40, color: '#000000', weight: 400, dir: 'v', gap: 10, track: 0, bg: '#ffffff', bgT: 100, text: '', seeds: [] }; frames.push(f); return f; }
 // 文が変わったら、変わらなかった前と後ろの字の種は残し、新しく入った字に新しい種を引く（打つたびにガチャがまわる）
 function setText(f, t) {
   const o = [...f.text], nw = [...t]; let p = 0, q = 0;
